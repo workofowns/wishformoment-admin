@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchApi, uploadMedia, MEDIA_FOLDERS } from "@/lib/api";
 
 import FormBuilder, { FormStep } from "@/components/dashboard/FormBuilder";
+import TemplateFeedbackSection from "@/components/dashboard/TemplateFeedbackSection";
 import {
   ArrowLeft, Check, Crown, Globe, Image, Layout, Layers, Plus, RefreshCw,
   Sparkles, Tag, Trash2, Upload, X, Zap, Code, ShieldCheck, Eye, EyeOff,
@@ -2133,6 +2134,8 @@ export default function TemplateEditorPage() {
                 </div>
               )}
             </div>
+
+            {isEditing && id && <TemplateFeedbackSection templateId={id} />}
           </div>
 
           {/* ════ RIGHT COLUMN: Monetization, Visibility & Media Assets (4 cols on large screens) ════ */}
