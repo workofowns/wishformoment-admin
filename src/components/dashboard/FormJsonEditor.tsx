@@ -358,6 +358,9 @@ export default function FormJsonEditor({
                   <div>
                     <code className="font-bold text-slate-800">"date"</code>: Date picker (YYYY-MM-DD)
                   </div>
+                  <div>
+                    <code className="font-bold text-slate-800">"switch"</code>: Toggle switch (true/false)
+                  </div>
                 </div>
               </div>
             </div>
