@@ -65,6 +65,9 @@ function normalizeFieldType(rawType: any): FormField["type"] {
   if (t === "music" || t === "audio" || t === "song" || t === "soundtrack") {
     return "music";
   }
+  if (t === "switch" || t === "toggle" || t === "checkbox" || t === "boolean") {
+    return "switch";
+  }
 
   // default to text (e.g. text, email, tel, url, number, string)
   return "text";

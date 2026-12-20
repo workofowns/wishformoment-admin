@@ -16,7 +16,7 @@ import {
 export interface FormField {
   name: string;
   label: string;
-  type: "text" | "textarea" | "date" | "time" | "select" | "image" | "music";
+  type: "text" | "textarea" | "date" | "time" | "select" | "image" | "music" | "switch";
   placeholder: string;
   defaultValue?: string;
   _files?: File[]; // plural storage for pending default image uploads
@@ -37,7 +37,7 @@ interface FieldBuilderProps {
   onChange: (fields: FormField[]) => void;
 }
 
-const fieldTypes = ["text", "textarea", "date", "time", "select", "image", "music"] as const;
+const fieldTypes = ["text", "textarea", "date", "time", "select", "image", "music", "switch"] as const;
 
 const FieldBuilder = ({ fields, onChange }: FieldBuilderProps) => {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -221,6 +221,9 @@ const FieldBuilder = ({ fields, onChange }: FieldBuilderProps) => {
                           if (newType === "time" && !field.defaultValue) {
                             update.defaultValue = "15:00";
                           }
+                          if (newType === "switch" && field.defaultValue === undefined) {
+                            update.defaultValue = "true";
+                          }
                           updateField(i, update);
                         }}
                         className="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold uppercase text-slate-700 outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 cursor-pointer transition-all"
@@ -229,8 +232,23 @@ const FieldBuilder = ({ fields, onChange }: FieldBuilderProps) => {
                       </select>
                     </div>
 
+                    {/* Switch default toggle */}
+                    {field.type === "switch" && (
+                      <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                        <span className="text-xs font-medium text-slate-500">Default state:</span>
+                        <select
+                          value={String(field.defaultValue) === "false" ? "false" : "true"}
+                          onChange={e => updateField(i, { defaultValue: e.target.value })}
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-300 text-xs font-semibold text-emerald-900 outline-none focus:bg-white focus:border-emerald-500"
+                        >
+                          <option value="true">On (true)</option>
+                          <option value="false">Off (false)</option>
+                        </select>
+                      </div>
+                    )}
+
                     {/* Text/Date/Select inline fields (placeholder, default value, max length) */}
-                    {field.type !== "image" && field.type !== "music" && (
+                    {field.type !== "image" && field.type !== "music" && field.type !== "switch" && (
                       <div className="flex flex-wrap sm:flex-nowrap gap-2 flex-1 min-w-[200px]">
                         <div className="flex-1 min-w-[100px]">
                           <input
