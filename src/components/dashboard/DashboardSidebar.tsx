@@ -65,6 +65,7 @@ const navGroups: NavGroup[] = [
       { icon: Coins, label: "Currency Rates", path: "/currency-rates" },
       { icon: Receipt, label: "Cloud Costs", path: "/costs" },
       { icon: Database, label: "Redis Cache", path: "/cache" },
+      { icon: Mail, label: "Email Logs", path: "/emails" },
       { icon: Terminal, label: "Server Logs", path: "/logs" },
     ],
   },
