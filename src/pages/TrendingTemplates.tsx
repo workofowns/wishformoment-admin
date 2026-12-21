@@ -197,7 +197,7 @@ const TrendingTemplates = () => {
   // Mutations
   const createMutation = useMutation({
     mutationFn: (payload: any) =>
-      fetchApi("/admin/trending-templates", {
+      fetchApi("/trending-templates", {
         method: "POST",
         body: JSON.stringify(payload),
       }),
@@ -211,7 +211,7 @@ const TrendingTemplates = () => {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: any }) =>
-      fetchApi(`/admin/trending-templates/${id}`, {
+      fetchApi(`/trending-templates/${id}`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
@@ -225,7 +225,7 @@ const TrendingTemplates = () => {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) =>
-      fetchApi(`/admin/trending-templates/${id}`, {
+      fetchApi(`/trending-templates/${id}`, {
         method: "DELETE",
       }),
     onSuccess: () => {
