@@ -122,7 +122,7 @@ const TrendingTemplates = () => {
 
   // Filter & Sort
   const filtered = useMemo(() => {
-    let list = trendingTemplates.filter((item) => {
+    const list = trendingTemplates.filter((item) => {
       const q = search.toLowerCase();
       const matchSearch =
         item.title.toLowerCase().includes(q) ||
@@ -368,11 +368,10 @@ const TrendingTemplates = () => {
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
             <button
               onClick={() => setSelectedTagFilter("all")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                selectedTagFilter === "all"
-                  ? "bg-primary text-white shadow-xs"
-                  : "bg-card border border-border/80 text-muted-foreground hover:bg-muted"
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${selectedTagFilter === "all"
+                ? "bg-primary text-white shadow-xs"
+                : "bg-card border border-border/80 text-muted-foreground hover:bg-muted"
+                }`}
             >
               All Tags
             </button>
@@ -380,11 +379,10 @@ const TrendingTemplates = () => {
               <button
                 key={t}
                 onClick={() => setSelectedTagFilter(t)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  selectedTagFilter === t
-                    ? "bg-primary text-white shadow-xs"
-                    : "bg-card border border-border/80 text-muted-foreground hover:bg-muted"
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${selectedTagFilter === t
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-card border border-border/80 text-muted-foreground hover:bg-muted"
+                  }`}
               >
                 {t}
               </button>
@@ -709,11 +707,10 @@ const TrendingTemplates = () => {
                           key={p.name}
                           type="button"
                           onClick={() => setThemeColor(p.gradient)}
-                          className={`group h-12 rounded-xl p-1.5 flex flex-col justify-end text-left relative overflow-hidden transition-all border ${
-                            isSelected
-                              ? "ring-2 ring-primary border-transparent scale-[1.03] shadow-md"
-                              : "border-border/60 hover:scale-[1.01]"
-                          }`}
+                          className={`group h-12 rounded-xl p-1.5 flex flex-col justify-end text-left relative overflow-hidden transition-all border ${isSelected
+                            ? "ring-2 ring-primary border-transparent scale-[1.03] shadow-md"
+                            : "border-border/60 hover:scale-[1.01]"
+                            }`}
                           style={{ background: p.gradient }}
                         >
                           <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
