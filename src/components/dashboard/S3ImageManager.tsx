@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchApi, uploadMedia } from "@/lib/api";
 import { 
@@ -6,7 +6,7 @@ import {
   ExternalLink, Database, HardDrive,
   RefreshCw, X, Check, Download as DownloadIcon,
   Upload as UploadIcon, Plus, FolderPlus, Folder, ChevronDown,
-  Music, FileAudio
+  Music, FileAudio, Calendar, ChevronLeft, ChevronRight
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -28,6 +28,9 @@ const S3ImageManager = () => {
   const [selectedFolder, setSelectedFolder] = useState<string>("all");
   const [sizeFilter, setSizeFilter] = useState<"all" | "small" | "medium" | "large">("all");
   const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "size_desc" | "size_asc">("date_desc");
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const ITEMS_PER_PAGE = 24;
 
   // State for Upload Modal
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -112,8 +115,10 @@ const S3ImageManager = () => {
       if (sizeFilter === "small") matchesSize = obj.size < 102400; // < 100KB
       if (sizeFilter === "medium") matchesSize = obj.size >= 102400 && obj.size < 1048576; // 100KB - 1MB
       if (sizeFilter === "large") matchesSize = obj.size >= 1048576; // > 1MB
+
+      const matchesDate = !selectedDate || format(new Date(obj.lastModified), "yyyy-MM-dd") === selectedDate;
       
-      return matchesSearch && matchesSize;
+      return matchesSearch && matchesSize && matchesDate;
     })
     .sort((a, b) => {
       if (sortBy === "date_desc") return new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime();
@@ -122,6 +127,14 @@ const S3ImageManager = () => {
       if (sortBy === "size_asc") return a.size - b.size;
       return 0;
     });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedFolder, sizeFilter, sortBy, selectedDate]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginated = filtered.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
 
   const totalSize = (objects || []).reduce((acc, curr) => acc + curr.size, 0);
 
@@ -224,10 +237,33 @@ const S3ImageManager = () => {
                 <option value="size_asc">Smallest First</option>
               </select>
             </div>
+
+            <div className="h-4 w-[1px] bg-slate-200" />
+
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                <Calendar className="w-3 h-3" /> Date:
+              </span>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="bg-white/80 border border-slate-200 rounded-xl px-2.5 py-1 text-[10px] font-bold text-slate-700 outline-none focus:border-primary/40 cursor-pointer"
+              />
+              {selectedDate && (
+                <button
+                  onClick={() => setSelectedDate("")}
+                  title="Clear date filter"
+                  className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           </div>
 
           <p className="text-[10px] font-black text-primary/60 uppercase tracking-widest">
-            Showing {filtered.length} of {objects?.length || 0} Assets
+            Showing {paginated.length} of {filtered.length} Filtered ({objects?.length || 0} Total)
           </p>
         </div>
       </div>
@@ -245,7 +281,7 @@ const S3ImageManager = () => {
          </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-8">
-          {filtered.map((obj, i) => (
+          {paginated.map((obj) => (
             <div key={obj.key} className="group flex flex-col transition-all duration-500 hover:-translate-y-2">
               <div className="aspect-[4/5] relative bg-white rounded-[2.5rem] overflow-hidden border border-slate-100 shadow-sm group-hover:shadow-2xl group-hover:border-primary/20 transition-all duration-500">
                  {obj.key.match(/\.(mp3|wav|ogg|m4a|aac)$/i) ? (
@@ -256,7 +292,7 @@ const S3ImageManager = () => {
                       </div>
                    </div>
                  ) : (
-                   <img src={obj.url} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" alt="" />
+                   <img src={obj.url} loading="lazy" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" alt="" />
                  )}
 
                  
@@ -295,14 +331,36 @@ const S3ImageManager = () => {
                  <p className="text-[11px] font-black text-slate-800 line-clamp-1 group-hover:text-primary transition-colors" title={obj.key}>
                     {obj.key.split('/').pop()}
                  </p>
-                 <div className="flex items-center gap-2 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                    <span>{format(new Date(obj.lastModified), "MMM dd, yyyy")}</span>
+                 <div className="flex items-center gap-2 text-[9px] font-bold text-slate-400 uppercase tracking-widest flex-wrap">
+                    <span>{format(new Date(obj.lastModified), "MMM dd, yyyy • hh:mm a")}</span>
                     <div className="w-1 h-1 rounded-full bg-slate-200" />
                     <span>{obj.key.split('.').pop()?.toUpperCase()}</span>
                  </div>
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {!isLoading && totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <button
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={safePage === 1}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-700 hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" /> Prev
+          </button>
+          <span className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-500">
+            Page {safePage} of {totalPages}
+          </span>
+          <button
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={safePage === totalPages}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-700 hover:border-primary/30 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            Next <ChevronRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -314,7 +372,7 @@ const S3ImageManager = () => {
            <h3 className="text-3xl font-black text-slate-800 uppercase tracking-[0.2em] mb-2">Vault Empty</h3>
            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest max-w-sm text-center leading-relaxed">No cloud images found matching your current filter criteria.</p>
            <button 
-             onClick={() => { setSearch(""); setSizeFilter("all"); setSelectedFolder("all"); }}
+             onClick={() => { setSearch(""); setSizeFilter("all"); setSelectedFolder("all"); setSelectedDate(""); }}
              className="mt-10 px-8 py-3 bg-primary text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all"
            >
              Clear Filters
