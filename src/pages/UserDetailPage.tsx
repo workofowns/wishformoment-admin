@@ -41,7 +41,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-import { fetchApi, getWishUrl } from "@/lib/api";
+import { fetchApi, getFrontendBaseUrl, getWishUrl } from "@/lib/api";
 
 import {
   Dialog,
@@ -406,6 +406,22 @@ const UserDetailPage = () => {
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                window.open(
+                  `${getFrontendBaseUrl()}/support/login-as-user`,
+                  "_blank",
+                  "noopener,noreferrer"
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-500/10 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-all"
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>Login as User</span>
+              <ExternalLink className="w-3 h-3" />
             </button>
 
             <button
