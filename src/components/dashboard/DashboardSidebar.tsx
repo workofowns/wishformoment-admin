@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import {
+  Activity,
   Home,
   Layers,
   LayoutGrid,
+  LayoutTemplate,
   Users,
   Settings,
   Sparkles,
@@ -52,6 +54,8 @@ const navGroups: NavGroup[] = [
     label: "Catalog & Wishes",
     items: [
       { icon: LayoutGrid, label: "Templates", path: "/templates" },
+      { icon: LayoutTemplate, label: "Carousel Builder", path: "/carousel-templates" },
+      { icon: Activity, label: "Carousel Ops", path: "/carousel-operations" },
       { icon: Layers, label: "Categories", path: "/categories" },
       { icon: Flame, label: "Trending", path: "/trending-templates" },
       { icon: Sparkles, label: "Wishes", path: "/wishes" },

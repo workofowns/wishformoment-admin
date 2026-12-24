@@ -14,6 +14,9 @@ const Categories = lazy(() => import("./pages/Categories"));
 const CategoryDetailPage = lazy(() => import("./pages/CategoryDetailPage"));
 const Templates = lazy(() => import("./pages/Templates"));
 const TemplateEditorPage = lazy(() => import("./pages/TemplateEditorPage"));
+const CarouselTemplatesPage = lazy(() => import("./pages/CarouselTemplatesPage"));
+const CarouselTemplateDetailPage = lazy(() => import("./pages/CarouselTemplateDetailPage"));
+const CarouselOperationsPage = lazy(() => import("./pages/CarouselOperationsPage"));
 const TrendingTemplates = lazy(() => import("./pages/TrendingTemplates"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const UserDetailPage = lazy(() => import("./pages/UserDetailPage"));
@@ -91,6 +94,9 @@ const App = () => (
               <Route path="/templates/new" element={<TemplateEditorPage />} />
               <Route path="/templates/edit/:id" element={<TemplateEditorPage />} />
               <Route path="/templates/:id/edit" element={<TemplateEditorPage />} />
+              <Route path="/carousel-templates" element={<CarouselTemplatesPage />} />
+              <Route path="/carousel-templates/:id" element={<CarouselTemplateDetailPage />} />
+              <Route path="/carousel-operations" element={<CarouselOperationsPage />} />
               <Route path="/trending-templates" element={<TrendingTemplates />} />
               <Route path="/currency-rates" element={<CurrencyRates />} />
               <Route path="/payments" element={<PaymentHistory />} />
