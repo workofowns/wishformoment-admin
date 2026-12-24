@@ -12,7 +12,10 @@ import {
   Zap,
   CheckCircle2,
   TrendingUp,
+  UserCheck,
+  ExternalLink,
 } from "lucide-react";
+import { getFrontendBaseUrl } from "@/lib/api";
 
 interface QuickActionsPanelProps {
   system?: {
@@ -128,6 +131,33 @@ const QuickActionsPanel = ({ system, conversion }: QuickActionsPanelProps) => {
               </Link>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() =>
+              window.open(
+                `${getFrontendBaseUrl()}/support/login-as-user`,
+                "_blank",
+                "noopener,noreferrer"
+              )
+            }
+            className="w-full flex items-center justify-between p-2.5 rounded-xl border border-transparent hover:border-primary/15 hover:bg-primary/5 transition-all group text-left"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors text-indigo-600 bg-indigo-500/10 group-hover:bg-indigo-600 group-hover:text-white">
+                <UserCheck className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                  Support Impersonation
+                </p>
+                <p className="text-[11px] text-muted-foreground truncate">
+                  Open private OTP-gated user login portal
+                </p>
+              </div>
+            </div>
+            <ExternalLink className="w-4 h-4 text-muted-foreground/30 group-hover:text-primary transition-all flex-shrink-0 ml-2" />
+          </button>
         </div>
       </motion.div>
 
