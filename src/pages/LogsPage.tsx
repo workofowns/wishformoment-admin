@@ -41,6 +41,11 @@ const LogsPage = () => {
   const terminalEndRef = useRef<HTMLDivElement>(null);
 
   // Filter States
+  const [activeTab, setActiveTab] = useState<"server" | "audit">("server");
+  const [auditApiFilter, setAuditApiFilter] = useState<"all" | "payment" | "wish" | "register" | "upload">("all");
+  const [auditLevelFilter, setAuditLevelFilter] = useState<"all" | "error" | "warn" | "info">("all");
+  const [auditSearch, setAuditSearch] = useState("");
+  const [expandedAuditIds, setExpandedAuditIds] = useState<Set<string>>(new Set());
   const [streamFilter, setStreamFilter] = useState<"all" | "stdout" | "stderr">("all");
   const [levelFilter, setLevelFilter] = useState<"all" | "error" | "warn" | "info">("all");
   const [statusGroupFilter, setStatusGroupFilter] = useState<"all" | "2xx" | "3xx" | "4xx" | "5xx">("all");
@@ -112,6 +117,41 @@ const LogsPage = () => {
     queryKey: ["serverLogs", queryString],
     queryFn: () => fetchApi(`/logs?${queryString}`),
     refetchInterval: isLiveTail && timePreset === "live" ? 5000 : false,
+  });
+
+  const auditQuery = useMemo(() => {
+    const p = new URLSearchParams();
+    if (auditApiFilter !== "all") p.set("api", auditApiFilter);
+    if (auditLevelFilter !== "all") p.set("level", auditLevelFilter);
+    if (auditSearch.trim()) p.set("search", auditSearch.trim());
+    p.set("limit", "200");
+    return p.toString();
+  }, [auditApiFilter, auditLevelFilter, auditSearch]);
+
+  const { data: auditData, isLoading: auditLoading, refetch: refetchAudit, isRefetching: auditRefetching } = useQuery<{
+    data: {
+      logs: Array<{
+        id: string;
+        timestamp: string;
+        api: "wish" | "payment" | "register" | "upload";
+        level: "info" | "warn" | "error";
+        action: string;
+        method?: string;
+        url?: string;
+        statusCode?: number;
+        errorCode?: string;
+        message: string;
+        userId?: string;
+        requestId?: string;
+        meta?: Record<string, any>;
+      }>;
+      total: number;
+    };
+  }>({
+    queryKey: ["apiAuditLogs", auditQuery],
+    queryFn: () => fetchApi(`/logs/api-audit?${auditQuery}`),
+    enabled: activeTab === "audit",
+    refetchInterval: activeTab === "audit" ? 10000 : false,
   });
 
   // Handle Socket.io real-time streaming
@@ -353,6 +393,145 @@ const LogsPage = () => {
         </div>
       </div>
 
+      {/* ── Mode Switcher ───────────────────────────────────────────────── */}
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => setActiveTab("server")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === "server"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-card border border-border/80 text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Live Server Logs
+        </button>
+        <button
+          onClick={() => setActiveTab("audit")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === "audit"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-card border border-border/80 text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Critical API Logs (Wish / Payment / Register / Upload)
+        </button>
+      </div>
+
+      {activeTab === "audit" ? (
+        <div className="space-y-4">
+          <div className="bg-card border border-border/80 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(["all", "payment", "wish", "register", "upload"] as const).map((api) => (
+                <button
+                  key={api}
+                  onClick={() => setAuditApiFilter(api)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
+                    auditApiFilter === api
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted/60 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {api === "all" ? "All 4 APIs" : api}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                value={auditLevelFilter}
+                onChange={(e) => setAuditLevelFilter(e.target.value as any)}
+                className="px-3 py-1.5 rounded-xl bg-background border border-border text-xs font-bold"
+              >
+                <option value="all">All Levels</option>
+                <option value="error">Errors Only</option>
+                <option value="warn">Warnings (4xx)</option>
+                <option value="info">Success / Info</option>
+              </select>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={auditSearch}
+                  onChange={(e) => setAuditSearch(e.target.value)}
+                  placeholder="Search wishId, orderId, mimetype..."
+                  className="pl-8 pr-3 py-1.5 rounded-xl bg-background border border-border text-xs w-64"
+                />
+              </div>
+              <button
+                onClick={() => refetchAudit()}
+                disabled={auditLoading || auditRefetching}
+                className="p-2 rounded-xl bg-background border border-border hover:bg-muted"
+                title="Refresh"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${auditRefetching ? "animate-spin text-primary" : ""}`} />
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-4 space-y-2 max-h-[680px] overflow-y-auto font-mono text-xs">
+            {auditLoading ? (
+              <p className="text-slate-400 text-center py-8">Loading critical API logs...</p>
+            ) : !(auditData?.data?.logs?.length) ? (
+              <p className="text-slate-500 text-center py-8">No critical API logs recorded yet.</p>
+            ) : (
+              auditData.data.logs.map((entry) => {
+                const isExpanded = expandedAuditIds.has(entry.id);
+                return (
+                  <div
+                    key={entry.id}
+                    onClick={() =>
+                      setExpandedAuditIds((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(entry.id)) next.delete(entry.id);
+                        else next.add(entry.id);
+                        return next;
+                      })
+                    }
+                    className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 hover:border-slate-700 cursor-pointer space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-slate-400">{new Date(entry.timestamp).toLocaleString()}</span>
+                        <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 uppercase font-bold text-[10px]">
+                          {entry.api}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded uppercase font-bold text-[10px] ${
+                            entry.level === "error"
+                              ? "bg-rose-500/20 text-rose-300"
+                              : entry.level === "warn"
+                              ? "bg-amber-500/20 text-amber-300"
+                              : "bg-emerald-500/20 text-emerald-300"
+                          }`}
+                        >
+                          {entry.level} {entry.statusCode ? `· ${entry.statusCode}` : ""}
+                        </span>
+                        <span className="text-slate-200 font-semibold">{entry.message}</span>
+                      </div>
+                      <span className="text-slate-500 text-[10px]">
+                        {entry.errorCode || entry.action}
+                      </span>
+                    </div>
+                    {isExpanded && (
+                      <pre className="mt-2 p-2.5 rounded-lg bg-black/60 border border-slate-800 text-[11px] text-slate-300 overflow-x-auto whitespace-pre-wrap">
+                        {JSON.stringify(
+                          {
+                            userId: entry.userId,
+                            requestId: entry.requestId,
+                            url: entry.url,
+                            ...(entry.meta || {}),
+                          },
+                          null,
+                          2
+                        )}
+                      </pre>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
       {/* ── Control & Filter Toolbar ─────────────────────────────────────── */}
       <div className="bg-card border border-border/80 rounded-3xl p-5 shadow-xs space-y-4">
         {/* Row 1: Time Range Filters */}
@@ -684,6 +863,8 @@ const LogsPage = () => {
           <div ref={terminalEndRef} />
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

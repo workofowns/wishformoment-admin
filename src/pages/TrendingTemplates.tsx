@@ -315,7 +315,7 @@ const TrendingTemplates = () => {
           <h1 className="text-3xl font-black text-foreground tracking-tight">
             Trending Templates
           </h1>
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">
+          <p className="text-xs font-semibold text-muted-foreground mt-1">
             Handpicked favorites for every occasion
           </p>
         </div>
