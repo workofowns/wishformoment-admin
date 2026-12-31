@@ -16,7 +16,7 @@ import {
 export interface FormField {
   name: string;
   label: string;
-  type: "text" | "textarea" | "date" | "time" | "select" | "image" | "music" | "switch";
+  type: "text" | "textarea" | "date" | "time" | "select" | "image" | "music" | "switch" | "color";
   placeholder: string;
   defaultValue?: string;
   _files?: File[]; // plural storage for pending default image uploads
@@ -30,6 +30,7 @@ export interface FormField {
   s3Folder?: string;
   maxLength?: number;
   musicCategories?: string[];
+  presets?: string[];
 }
 
 interface FieldBuilderProps {
@@ -37,7 +38,7 @@ interface FieldBuilderProps {
   onChange: (fields: FormField[]) => void;
 }
 
-const fieldTypes = ["text", "textarea", "date", "time", "select", "image", "music", "switch"] as const;
+const fieldTypes = ["text", "textarea", "date", "time", "select", "image", "music", "switch", "color"] as const;
 
 const FieldBuilder = ({ fields, onChange }: FieldBuilderProps) => {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -470,6 +471,41 @@ const FieldBuilder = ({ fields, onChange }: FieldBuilderProps) => {
                             setMediaSelectorOpen(null);
                           }}
                         />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Color type specific settings */}
+                  {field.type === "color" && (
+                    <div className="w-full mt-3 pt-3 border-t border-slate-200/80 flex flex-wrap items-center gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                          Default Color
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={/^#[0-9a-fA-F]{6}$/.test(field.defaultValue || "") ? field.defaultValue : "#ff7eb3"}
+                            onChange={(e) => {
+                              const next = [...fields];
+                              next[index] = { ...next[index], defaultValue: e.target.value };
+                              onChange(next);
+                            }}
+                            className="h-9 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                          />
+                          <input
+                            type="text"
+                            value={field.defaultValue || ""}
+                            onChange={(e) => {
+                              const next = [...fields];
+                              next[index] = { ...next[index], defaultValue: e.target.value };
+                              onChange(next);
+                            }}
+                            placeholder="#ff7eb3"
+                            maxLength={7}
+                            className="w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-800"
+                          />
+                        </div>
                       </div>
                     </div>
                   )}

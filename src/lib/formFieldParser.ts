@@ -68,6 +68,9 @@ function normalizeFieldType(rawType: any): FormField["type"] {
   if (t === "switch" || t === "toggle" || t === "checkbox" || t === "boolean") {
     return "switch";
   }
+  if (t === "color" || t === "colour" || t === "hex" || t === "colorpicker" || t === "color_picker") {
+    return "color";
+  }
 
   // default to text (e.g. text, email, tel, url, number, string)
   return "text";

@@ -361,6 +361,9 @@ export default function FormJsonEditor({
                   <div>
                     <code className="font-bold text-slate-800">"switch"</code>: Toggle switch (true/false)
                   </div>
+                  <div>
+                    <code className="font-bold text-slate-800">"color"</code>: Modern color picker (#RRGGBB)
+                  </div>
                 </div>
               </div>
             </div>
