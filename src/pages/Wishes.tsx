@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchApi, getWishUrl } from "@/lib/api";
 
@@ -56,12 +56,22 @@ interface Wish {
   template_thumbnail?: string;
 }
 
+interface WishStats {
+  total: number;
+  published: number;
+  draft: number;
+  premium: number;
+  free: number;
+  totalViews: number;
+}
+
 interface WishesResponse {
   rows: Wish[];
   total: number;
   page?: number;
   limit?: number;
   totalPages?: number;
+  stats?: WishStats;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -107,6 +117,7 @@ const getWishThumbnail = (wish: Wish): string | null => {
 const Wishes = () => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedWish, setSelectedWish] = useState<Wish | null>(null);
   const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft" | "premium" | "free">("all");
   const [page, setPage] = useState(1);
@@ -114,9 +125,26 @@ const Wishes = () => {
   const [showJsonData, setShowJsonData] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const { data: wishesRes, isLoading, isFetching, refetch } = useQuery<WishesResponse | { data: Wish[] } | Wish[]>({
-    queryKey: ["adminWishes", page, limit],
-    queryFn: () => fetchApi(`/wishes?page=${page}&limit=${limit}`),
+    queryKey: ["adminWishes", page, limit, filterStatus, debouncedSearch],
+    queryFn: () => {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      if (filterStatus !== "all") params.set("status", filterStatus);
+      if (debouncedSearch) params.set("search", debouncedSearch);
+      return fetchApi(`/wishes?${params.toString()}`);
+    },
+    placeholderData: (prev) => prev,
   });
 
   const deleteMutation = useMutation({
@@ -149,33 +177,16 @@ const Wishes = () => {
     (Array.isArray(wishesRes) ? wishesRes : []);
 
   const totalCount = (wishesRes as WishesResponse)?.total ?? wishes.length;
-  const totalPages = (wishesRes as WishesResponse)?.totalPages ?? Math.max(1, Math.ceil(totalCount / limit));
+  const totalPages = Math.max(1, (wishesRes as WishesResponse)?.totalPages ?? Math.ceil(totalCount / limit));
 
-  // Quick stats
-  const publishedCount = wishes.filter(w => w.is_published).length;
-  const draftCount = wishes.filter(w => !w.is_published).length;
-  const premiumCount = wishes.filter(w => w.is_premium).length;
-  const totalViews = wishes.reduce((sum, w) => sum + (Number(w.view_count) || 0), 0);
-
-  // Client-side search and filtering on current page
-  const filtered = wishes.filter((w: Wish) => {
-    const q = search.toLowerCase().trim();
-    const matchesSearch =
-      !q ||
-      w.template_name?.toLowerCase().includes(q) ||
-      w.id?.toLowerCase().includes(q) ||
-      w.user_email?.toLowerCase().includes(q) ||
-      w.component?.toLowerCase().includes(q);
-
-    if (!matchesSearch) return false;
-
-    if (filterStatus === "published") return w.is_published;
-    if (filterStatus === "draft") return !w.is_published;
-    if (filterStatus === "premium") return w.is_premium;
-    if (filterStatus === "free") return !w.is_premium;
-
-    return true;
-  });
+  // Platform-wide stats from backend (independent of current page/filter)
+  const stats = (wishesRes as WishesResponse)?.stats;
+  const globalTotal = stats?.total ?? totalCount;
+  const publishedCount = stats?.published ?? wishes.filter(w => w.is_published).length;
+  const draftCount = stats?.draft ?? wishes.filter(w => !w.is_published).length;
+  const premiumCount = stats?.premium ?? wishes.filter(w => w.is_premium).length;
+  const freeCount = stats?.free ?? Math.max(0, globalTotal - premiumCount);
+  const totalViews = stats?.totalViews ?? wishes.reduce((sum, w) => sum + (Number(w.view_count) || 0), 0);
 
   const handleCopy = (text: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -195,7 +206,7 @@ const Wishes = () => {
             <div className="flex items-center gap-3">
               <h1 className="section-header text-3xl">Wishes</h1>
               <span className="text-xs font-bold text-muted-foreground bg-muted/80 px-3 py-1 rounded-full border border-border">
-                {totalCount} Total
+                {globalTotal.toLocaleString()} Total
               </span>
             </div>
           </div>
@@ -220,7 +231,7 @@ const Wishes = () => {
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-foreground">{totalCount}</p>
+              <p className="text-2xl font-black text-foreground">{globalTotal.toLocaleString()}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total Wishes</p>
             </div>
           </div>
@@ -230,7 +241,7 @@ const Wishes = () => {
               <Globe className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-foreground">{publishedCount}</p>
+              <p className="text-2xl font-black text-foreground">{publishedCount.toLocaleString()}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Live Wishes</p>
             </div>
           </div>
@@ -240,7 +251,7 @@ const Wishes = () => {
               <FileText className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-foreground">{draftCount}</p>
+              <p className="text-2xl font-black text-foreground">{draftCount.toLocaleString()}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Drafts</p>
             </div>
           </div>
@@ -250,7 +261,7 @@ const Wishes = () => {
               <TrendingUp className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-foreground">{totalViews}</p>
+              <p className="text-2xl font-black text-foreground">{totalViews.toLocaleString()}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Impressions</p>
             </div>
           </div>
@@ -262,16 +273,19 @@ const Wishes = () => {
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1">
             {(
               [
-                { id: "all", label: "All", count: totalCount },
+                { id: "all", label: "All", count: globalTotal },
                 { id: "published", label: "Live", count: publishedCount },
                 { id: "draft", label: "Drafts", count: draftCount },
                 { id: "premium", label: "Premium", count: premiumCount },
-                { id: "free", label: "Free", count: totalCount - premiumCount },
+                { id: "free", label: "Free", count: freeCount },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setFilterStatus(tab.id)}
+                onClick={() => {
+                  setFilterStatus(tab.id);
+                  setPage(1);
+                }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                   filterStatus === tab.id
                     ? "bg-primary text-white shadow-md shadow-primary/25"
@@ -353,7 +367,7 @@ const Wishes = () => {
                       </div>
                     </td>
                   </tr>
-                ) : filtered.length === 0 ? (
+                ) : wishes.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-20 text-center text-muted-foreground">
                       <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
@@ -361,18 +375,20 @@ const Wishes = () => {
                           <Sparkles className="w-7 h-7 text-muted-foreground/40" />
                         </div>
                         <h4 className="text-base font-bold text-foreground mb-1">
-                          {search || filterStatus !== "all" ? "No matching wishes found" : "No wishes created yet"}
+                          {debouncedSearch || filterStatus !== "all" ? "No matching wishes found" : "No wishes created yet"}
                         </h4>
                         <p className="text-xs text-muted-foreground">
-                          {search || filterStatus !== "all"
+                          {debouncedSearch || filterStatus !== "all"
                             ? "Try refining your search keyword or clearing the status filter."
                             : "Wishes created by users on the platform will appear here."}
                         </p>
-                        {(search || filterStatus !== "all") && (
+                        {(debouncedSearch || filterStatus !== "all") && (
                           <button
                             onClick={() => {
                               setSearch("");
+                              setDebouncedSearch("");
                               setFilterStatus("all");
+                              setPage(1);
                             }}
                             className="mt-4 px-4 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-bold hover:bg-primary hover:text-white transition-all"
                           >
@@ -383,7 +399,7 @@ const Wishes = () => {
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((wish: Wish, idx: number) => {
+                  wishes.map((wish: Wish, idx: number) => {
                     const thumbnail = getWishThumbnail(wish);
                     return (
                       <motion.tr
@@ -581,11 +597,13 @@ const Wishes = () => {
           {/* Table Footer / Pagination */}
           <div className="px-6 py-4 bg-muted/20 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <span className="text-muted-foreground font-semibold">
-              Showing {(page - 1) * limit + 1} to {Math.min(page * limit, totalCount)} of {totalCount} wishes
+              {totalCount === 0
+                ? "Showing 0 of 0 wishes"
+                : `Showing ${(page - 1) * limit + 1} to ${Math.min(page * limit, totalCount)} of ${totalCount.toLocaleString()} wishes`}
             </span>
 
             {totalPages > 1 && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -595,13 +613,36 @@ const Wishes = () => {
                   <span>Prev</span>
                 </button>
 
-                <span className="font-bold px-3 py-1 bg-muted/60 rounded-lg text-foreground">
-                  {page} / {totalPages}
-                </span>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
+                  .reduce<(number | "ellipsis")[]>((acc, p, i, arr) => {
+                    if (i > 0 && p - arr[i - 1] > 1) acc.push("ellipsis");
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((item, idx) =>
+                    item === "ellipsis" ? (
+                      <span key={`ellipsis-${idx}`} className="px-1.5 text-muted-foreground font-semibold">
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        onClick={() => setPage(item)}
+                        className={`min-w-[32px] h-8 px-2.5 rounded-xl font-bold transition-all ${
+                          page === item
+                            ? "bg-primary text-white shadow-sm shadow-primary/25"
+                            : "border border-border bg-card hover:bg-muted text-foreground"
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
 
                 <button
                   disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-foreground transition-all shadow-sm"
                 >
                   <span>Next</span>

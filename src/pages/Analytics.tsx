@@ -366,7 +366,10 @@ const CustomTooltip = ({ active, payload }: any) => {
       return (
          <div className="glass-card p-4 rounded-2xl border border-white/50 shadow-2xl backdrop-blur-2xl">
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{payload[0].payload.date}</p>
-            <p className="text-lg font-black text-primary">₹{payload[0].value.toLocaleString()}</p>
+            <p className="text-lg font-black text-primary flex items-center gap-1.5">
+               <Users className="w-4 h-4" />
+               <span>{payload[0].value.toLocaleString()}</span>
+            </p>
             <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-border/50 text-[10px] font-bold text-emerald-600">
                <ArrowUpRight className="w-3 h-3" /> Performance Peak
             </div>
